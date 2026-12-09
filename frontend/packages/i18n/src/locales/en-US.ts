@@ -47,6 +47,7 @@ const translations = {
     'accountStatus.locked.method.untilReleased': '{{method}}: locked until released',
     'accountStatus.method.credential': 'Password or other stored credential',
     'accountStatus.method.otp': 'One-time password',
+    'accountStatus.method.totp': 'Authenticator app',
     'accountStatus.suspended.label': 'Suspended',
     'accountStatus.suspended.hint.user':
       'The account is suspended and cannot sign in until an administrator unsuspends it.',
@@ -3267,6 +3268,7 @@ const translations = {
     'onboarding.configure.security.mfa.title': 'Multi-factor login',
     'onboarding.configure.security.mfa.disabledForPreConfiguredFlow':
       "MFA isn't available for the selected pre-configured flow. Clear it, or choose individual sign-in methods above instead.",
+    'onboarding.configure.security.mfa.totp': 'Authenticator app (TOTP)',
     'onboarding.configure.security.mfa.emailOtp': 'Email OTP',
     'onboarding.configure.security.mfa.emailOtp.hint': "Send a one-time code to the user's email",
     'onboarding.configure.security.mfa.smsOtp.hint': 'Send a one-time code via SMS',
@@ -5241,6 +5243,11 @@ const translations = {
     // Elements - runtime data bound
     'core.elements.dataSource.noSourceBound': 'No source bound',
 
+    // Elements - timer
+    'core.elements.timer.whenExpired': 'When the timer runs out',
+    'core.elements.timer.whenExpiredHint':
+      "Taken automatically when the countdown ends. The user doesn't press anything.",
+
     // Elements - rich text
     'core.elements.richText.placeholder': 'Enter text here...',
     'core.elements.richText.resolvedI18nValue': 'Resolved i18n value',
@@ -5447,6 +5454,8 @@ const translations = {
     'core.simulation.preview.devices.desktop': 'Desktop',
     'core.simulation.preview.consentEssentialPlaceholder': 'Attributes requested by the application',
     'core.simulation.preview.consentOptionalPlaceholder': 'Optional attributes the user can toggle',
+    'core.simulation.preview.sampleLabel': 'Sample',
+    'core.simulation.preview.sampleValue': 'Sample value',
     'core.simulation.preview.dynamicFieldsHint': 'Input fields resolved at runtime',
     'core.simulation.preview.darkMode': 'Switch to dark preview',
     'core.simulation.preview.lightMode': 'Switch to light preview',
@@ -5463,7 +5472,7 @@ const translations = {
     'core.resourcePanel.search.noResults': 'No matching resources',
     'core.resourcePanel.search.noResultsHint': 'Try a different keyword, such as "OTP", "Google", or "passkey"',
     'core.resourcePanel.widgets.title': 'Widgets',
-    'core.resourcePanel.widgets.description': 'Ready-made blocks like social login, OTP, and passkey',
+    'core.resourcePanel.widgets.description': 'Ready-made blocks like social login, OTP, TOTP, and passkey',
     'core.resourcePanel.steps.title': 'Steps',
     'core.resourcePanel.steps.description': 'Screens and logic that shape your flow',
     'core.resourcePanel.components.title': 'Components',

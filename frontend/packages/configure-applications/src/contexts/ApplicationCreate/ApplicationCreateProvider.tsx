@@ -62,6 +62,7 @@ const INITIAL_STATE: {
   integrations: Record<string, boolean>;
   isEmailOtpMfaEnabled: boolean;
   isSmsOtpMfaEnabled: boolean;
+  isTotpMfaEnabled: boolean;
   smsOtpSenderId: string;
   selectedAuthFlow: BasicFlowDefinition | null;
   signInApproach: ApplicationCreateFlowSignInApproach;
@@ -100,6 +101,7 @@ const INITIAL_STATE: {
   },
   isEmailOtpMfaEnabled: false,
   isSmsOtpMfaEnabled: false,
+  isTotpMfaEnabled: false,
   smsOtpSenderId: '',
   selectedAuthFlow: null,
   signInApproach: ApplicationCreateFlowSignInApproach.REDIRECT_BASED as ApplicationCreateFlowSignInApproach,
@@ -169,6 +171,7 @@ export default function ApplicationCreateProvider({children}: ApplicationCreateP
   const [integrations, setIntegrations] = useState<Record<string, boolean>>(INITIAL_STATE.integrations);
   const [isEmailOtpMfaEnabled, setIsEmailOtpMfaEnabled] = useState<boolean>(INITIAL_STATE.isEmailOtpMfaEnabled);
   const [isSmsOtpMfaEnabled, setIsSmsOtpMfaEnabled] = useState<boolean>(INITIAL_STATE.isSmsOtpMfaEnabled);
+  const [isTotpMfaEnabled, setIsTotpMfaEnabled] = useState<boolean>(INITIAL_STATE.isTotpMfaEnabled);
   const [smsOtpSenderId, setSmsOtpSenderId] = useState<string>(INITIAL_STATE.smsOtpSenderId);
   const [selectedAuthFlow, setSelectedAuthFlow] = useState<BasicFlowDefinition | null>(INITIAL_STATE.selectedAuthFlow);
   const [signInApproach, setSignInApproach] = useState<ApplicationCreateFlowSignInApproach>(
@@ -217,6 +220,7 @@ export default function ApplicationCreateProvider({children}: ApplicationCreateP
     integrations,
     isEmailOtpMfaEnabled,
     isSmsOtpMfaEnabled,
+    isTotpMfaEnabled,
     smsOtpSenderId,
     selectedAuthFlow?.id ?? null,
     signInApproach,
@@ -278,6 +282,7 @@ export default function ApplicationCreateProvider({children}: ApplicationCreateP
     setIntegrations(INITIAL_STATE.integrations);
     setIsEmailOtpMfaEnabled(INITIAL_STATE.isEmailOtpMfaEnabled);
     setIsSmsOtpMfaEnabled(INITIAL_STATE.isSmsOtpMfaEnabled);
+    setIsTotpMfaEnabled(INITIAL_STATE.isTotpMfaEnabled);
     setSmsOtpSenderId(INITIAL_STATE.smsOtpSenderId);
     setSelectedAuthFlow(INITIAL_STATE.selectedAuthFlow);
     setSignInApproach(INITIAL_STATE.signInApproach);
@@ -327,6 +332,8 @@ export default function ApplicationCreateProvider({children}: ApplicationCreateP
       setIsEmailOtpMfaEnabled,
       isSmsOtpMfaEnabled,
       setIsSmsOtpMfaEnabled,
+      isTotpMfaEnabled,
+      setIsTotpMfaEnabled,
       smsOtpSenderId,
       setSmsOtpSenderId,
       selectedAuthFlow,
@@ -393,6 +400,7 @@ export default function ApplicationCreateProvider({children}: ApplicationCreateP
       toggleIntegration,
       isEmailOtpMfaEnabled,
       isSmsOtpMfaEnabled,
+      isTotpMfaEnabled,
       smsOtpSenderId,
       selectedAuthFlow,
       signInApproach,

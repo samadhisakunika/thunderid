@@ -104,6 +104,7 @@ export default function ApplicationCreatePage({createInProjectsOnly = false}: Ap
     integrations,
     isEmailOtpMfaEnabled,
     isSmsOtpMfaEnabled,
+    isTotpMfaEnabled,
     smsOtpSenderId,
     selectedAuthFlow,
     setSelectedAuthFlow,
@@ -300,6 +301,7 @@ export default function ApplicationCreatePage({createInProjectsOnly = false}: Ap
       hasEmailOtpMfa: isEmailOtpMfaEnabled,
       hasSmsOtpMfa: isSmsOtpMfaEnabled,
       smsOtpSenderId,
+      hasTotpMfa: isTotpMfaEnabled,
     });
 
     const screens = getFlowPromptComponentsSequence(generatedFlow) ?? [[]];
@@ -318,6 +320,7 @@ export default function ApplicationCreatePage({createInProjectsOnly = false}: Ap
     relyingPartyName,
     isEmailOtpMfaEnabled,
     isSmsOtpMfaEnabled,
+    isTotpMfaEnabled,
     smsOtpSenderId,
     previewApplicationMeta,
     resolveAll,
@@ -880,6 +883,7 @@ export default function ApplicationCreatePage({createInProjectsOnly = false}: Ap
         hasEmailOtpMfa: isEmailOtpMfaEnabled,
         hasSmsOtpMfa: isSmsOtpMfaEnabled,
         smsOtpSenderId,
+        hasTotpMfa: isTotpMfaEnabled,
       };
 
       // The generated flow belongs to the same project or organization unit as the application.

@@ -132,8 +132,14 @@ export default function ConfigureSignInOptions({
 }: ConfigureSignInOptionsProps): JSX.Element {
   const {t} = useTranslation();
   const theme = useTheme();
-  const {selectedAuthFlow, setSelectedAuthFlow, setIntegrations, setIsEmailOtpMfaEnabled, setIsSmsOtpMfaEnabled} =
-    useApplicationCreateContext();
+  const {
+    selectedAuthFlow,
+    setSelectedAuthFlow,
+    setIntegrations,
+    setIsEmailOtpMfaEnabled,
+    setIsSmsOtpMfaEnabled,
+    setIsTotpMfaEnabled,
+  } = useApplicationCreateContext();
 
   const {data, isLoading, error, refetch} = useIdentityProviders();
   const {
@@ -287,6 +293,7 @@ export default function ConfigureSignInOptions({
       setIntegrations({});
       setIsEmailOtpMfaEnabled(false);
       setIsSmsOtpMfaEnabled(false);
+      setIsTotpMfaEnabled(false);
     }
   };
 

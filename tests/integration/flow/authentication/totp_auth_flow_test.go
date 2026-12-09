@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
+	"os"
 	"strconv"
 	"strings"
 	"sync"
@@ -28,7 +29,15 @@ const (
 
 	totpEnrollAction = "action_totp_enroll"
 	totpCodeAction   = "action_totp"
-	totpPasswordFlow = "auth_flow_totp_test"
+
+	// totpTemplates is the flow builder's template catalog, so a test runs the template the Console ships.
+	totpTemplates    = "../../../../frontend/packages/configure-flows/src/data/templates.json"
+	totpTemplateType = "BASIC_TOTP_MFA"
+	// totpTemplatePasswordAction and totpTemplateNewQRCodeAction are actions of the template's prompts: its
+	// password form, and the one the setup screen sends by itself once its QR code expires.
+	totpTemplatePasswordAction  = "action_001"
+	totpTemplateNewQRCodeAction = "action_totp_new_qr"
+	totpPasswordFlow            = "auth_flow_totp_test"
 
 	// The user declared in resources/declarative_resources/users/user-declarative-1.yaml, of the default person
 	// user type, in the declarative organization unit its application must belong to for sign-in to find it.
@@ -185,6 +194,7 @@ type TOTPAuthFlowTestSuite struct {
 	appID            string
 	identifyAppID    string
 	declarativeAppID string
+	templateAppID    string
 	userSequence     int
 }
 
@@ -210,13 +220,15 @@ func (ts *TOTPAuthFlowTestSuite) SetupSuite() {
 	ts.declarativeAppID = ts.createApp(totpAfterPasswordFlow("auth_flow_totp_declarative_test"),
 		"TOTP Declarative User Test Application", "totp_declarative_test_client", declarativeOUID,
 		declarativeUserType)
+	ts.templateAppID = ts.createApp(ts.shippedTemplateFlow(), "TOTP Template Test Application",
+		"totp_template_test_client", totpTestOU.ID, totpUserType.Handle)
 }
 
 func (ts *TOTPAuthFlowTestSuite) TearDownSuite() {
 	if err := testutils.CleanupUsers(ts.config.CreatedUserIDs); err != nil {
 		ts.T().Logf("Failed to cleanup users during teardown: %v", err)
 	}
-	for _, appID := range []string{ts.appID, ts.identifyAppID, ts.declarativeAppID} {
+	for _, appID := range []string{ts.appID, ts.identifyAppID, ts.declarativeAppID, ts.templateAppID} {
 		if appID == "" {
 			continue
 		}
@@ -285,11 +297,16 @@ func (ts *TOTPAuthFlowTestSuite) newUser() (string, string, string) {
 // passPassword starts a sign-in and passes the password, returning the authenticator app prompt: the code
 // prompt for a user who has an app, and the enrollment prompt for one who has none.
 func (ts *TOTPAuthFlowTestSuite) passPassword(username, password string) *common.FlowStep {
-	step, err := common.InitiateAuthenticationFlow(ts.appID, false, nil, "")
+	return ts.passPasswordAt(ts.appID, "action_credentials", username, password)
+}
+
+// passPasswordAt starts a sign-in to the application and passes the password through the given action.
+func (ts *TOTPAuthFlowTestSuite) passPasswordAt(appID, action, username, password string) *common.FlowStep {
+	step, err := common.InitiateAuthenticationFlow(appID, false, nil, "")
 	ts.Require().NoError(err, "Failed to initiate authentication flow")
 
 	step, err = common.CompleteFlow(step.ExecutionID,
-		map[string]string{"username": username, "password": password}, "action_credentials", step.ChallengeToken)
+		map[string]string{"username": username, "password": password}, action, step.ChallengeToken)
 	ts.Require().NoError(err, "Failed to submit the password")
 	ts.Require().Equal("INCOMPLETE", step.FlowStatus, "The password must pass and prompt for a code: %+v", step)
 	ts.Require().True(common.HasInput(step.Data.Inputs, "totp"), "The step must ask for a code: %+v", step)
@@ -404,6 +421,63 @@ func (ts *TOTPAuthFlowTestSuite) unusedCode(setupKey, used string, offset int) s
 		}
 		testutils.AwaitNextTOTPStep()
 	}
+}
+
+// shippedTemplateFlow reads the Password + TOTP template from the flow builder's catalog.
+func (ts *TOTPAuthFlowTestSuite) shippedTemplateFlow() testutils.Flow {
+	raw, err := os.ReadFile(totpTemplates)
+	ts.Require().NoError(err, "Failed to read the flow builder templates")
+	var templates []struct {
+		Type     string `json:"type"`
+		FlowType string `json:"flowType"`
+		Config   struct {
+			Name   string                   `json:"name"`
+			Handle string                   `json:"handle"`
+			Nodes  []map[string]interface{} `json:"nodes"`
+		} `json:"config"`
+	}
+	ts.Require().NoError(json.Unmarshal(raw, &templates))
+	for _, template := range templates {
+		if template.Type == totpTemplateType && template.FlowType == "AUTHENTICATION" {
+			return testutils.Flow{Name: template.Config.Name, FlowType: "AUTHENTICATION",
+				Handle: template.Config.Handle, Nodes: template.Config.Nodes}
+		}
+	}
+	ts.FailNow("The flow builder has no " + totpTemplateType + " sign-in template")
+	return testutils.Flow{}
+}
+
+// submitAt submits the inputs through the named action of the prompt the step shows.
+func (ts *TOTPAuthFlowTestSuite) submitAt(step *common.FlowStep, action string,
+	inputs map[string]string) *common.FlowStep {
+	next, err := common.CompleteFlow(step.ExecutionID, inputs, action, step.ChallengeToken)
+	ts.Require().NoError(err, "Failed to submit %s", action)
+	return next
+}
+
+// The template the Console ships: the server accepts it, a user without an app sets one up and signs in, and
+// later signs in with a code alone. The setup screen's automatic request for a new QR code, sent before the
+// QR code has expired, shows the same QR code again.
+func (ts *TOTPAuthFlowTestSuite) TestTheShippedTemplateSetsUpAnAppAndSignsIn() {
+	_, username, password := ts.newUser()
+	testutils.AwaitTOTPStepMargin()
+
+	step := ts.passPasswordAt(ts.templateAppID, totpTemplatePasswordAction, username, password)
+	setupKey, _ := ts.requireEnrollmentPrompt(step)
+	ts.Require().Nil(step.Error, "The QR code must be shown without an error")
+
+	again := ts.submitAt(step, totpTemplateNewQRCodeAction, map[string]string{})
+	ts.Require().Equal("INCOMPLETE", again.FlowStatus, "The setup screen must be shown again: %+v", again)
+	ts.Nil(again.Error, "A QR code that has not expired is shown again without an error")
+	ts.Equal(setupKey, again.Data.AdditionalData["totpManualKey"], "A QR code that has not expired is kept")
+
+	enrollmentCode := ts.code(setupKey, 0)
+	ts.requireSignedIn(ts.submitAt(again, totpEnrollAction, map[string]string{"totp": enrollmentCode}))
+
+	codePrompt := ts.passPasswordAt(ts.templateAppID, totpTemplatePasswordAction, username, password)
+	ts.requireCodePrompt(codePrompt)
+	ts.Contains(codePrompt.Data.AdditionalData, "totpEntry", "The template's code screen lists the app entry")
+	ts.requireSignedIn(ts.submitCode(codePrompt, ts.unusedCode(setupKey, enrollmentCode, 0)))
 }
 
 func (ts *TOTPAuthFlowTestSuite) TestAUserWithoutTheAppSetsItUpAndSignsIn() {
